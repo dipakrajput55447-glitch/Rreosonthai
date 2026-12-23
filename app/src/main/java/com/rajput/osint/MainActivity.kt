@@ -138,7 +138,7 @@ class MainActivity : Activity() {
             textSize = 13f
             setTextColor(Color.parseColor("#E0E0E0"))
             typeface = Typeface.MONOSPACE
-            isTextSelectable = true
+            setTextIsSelectable(true)
             setLineSpacing(dp(2).toFloat(), 1f)
         }
 
