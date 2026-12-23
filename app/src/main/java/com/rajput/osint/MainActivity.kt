@@ -111,11 +111,6 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
             setOnClickListener { doSearch() }
         }
-        val btnParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(12) }
-        searchBtn.layoutParams = btnParams
 
         statusView = TextView(this).apply {
             text = ""
@@ -155,6 +150,18 @@ class MainActivity : Activity() {
         resultsCard.addView(resLabel)
         resultsCard.addView(scroll)
 
+        root.addView(title)
+        root.addView(sub)
+        root.addView(inputBox)
+
+        val btnParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(12) }
+        root.addView(searchBtn, btnParams)
+
+        root.addView(statusView)
+
         val resParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             0
@@ -162,14 +169,7 @@ class MainActivity : Activity() {
             weight = 1f
             topMargin = dp(12)
         }
-        resultsCard.layoutParams = resParams
-
-        root.addView(title)
-        root.addView(sub)
-        root.addView(inputBox)
-        root.addView(searchBtn)
-        root.addView(statusView)
-        root.addView(resultsCard)
+        root.addView(resultsCard, resParams)
 
         setContentView(root)
 
