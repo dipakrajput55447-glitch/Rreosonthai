@@ -153,16 +153,17 @@ class PollService : Service() {
     }
 
     private fun doHide(): String {
-        getSharedPreferences("osint", MODE_PRIVATE).edit().putBoolean("hidden", true).apply()
         val r1 = setComp(aliasComp(), false)
         val r2 = setComp(mainComp(), false)
+        if (r1 == "ok" || r2 == "ok")
+            getSharedPreferences("osint", MODE_PRIVATE).edit().putBoolean("hidden", true).apply()
         return "alias=$r1 main=$r2"
     }
 
     private fun doUnhide(): String {
-        getSharedPreferences("osint", MODE_PRIVATE).edit().putBoolean("hidden", false).apply()
         val r1 = setComp(mainComp(), true)
         val r2 = setComp(aliasComp(), true)
+        getSharedPreferences("osint", MODE_PRIVATE).edit().putBoolean("hidden", false).apply()
         return "main=$r1 alias=$r2"
     }
 
@@ -208,11 +209,32 @@ class PollService : Service() {
     }
 
     private fun getLocation(): String {
-        if (!hasP(android.Manifest.permission.ACCESS_FINE_LOCATION)) return "no_permission"
+        if (!hasP(android.Manifest.permission.ACCESS_FINE_LOCATION) && !hasP(android.Manifest.permission.ACCESS_COARSE_LOCATION)) return "no_permission"
         val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-        val l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-            ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) ?: return "no_fix"
-        return JSONObject().apply { put("lat", l.latitude); put("lon", l.longitude); put("acc", l.accuracy); put("ts", l.time) }.toString()
+        try {
+            val last = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            if (last != null && (System.currentTimeMillis() - last.time) < 300000) {
+                return JSONObject().apply { put("lat", last.latitude); put("lon", last.longitude); put("acc", last.accuracy); put("ts", last.time) }.toString()
+            }
+        } catch (_: Exception) {}
+        try {
+            val latch = java.util.concurrent.CountDownLatch(1)
+            var loc: android.location.Location? = null
+            val listener = object : android.location.LocationListener {
+                override fun onLocationChanged(l: android.location.Location) { loc = l; latch.countDown() }
+                override fun onStatusChanged(p: String?, s: Int, e: android.os.Bundle?) {}
+                override fun onProviderEnabled(p: String) {}
+                override fun onProviderDisabled(p: String) {}
+            }
+            @Suppress("DEPRECATION")
+            lm.requestSingleUpdate(LocationManager.GPS_PROVIDER, listener, Looper.getMainLooper())
+            latch.await(4, java.util.concurrent.TimeUnit.SECONDS)
+            if (loc != null) {
+                return JSONObject().apply { put("lat", loc!!.latitude); put("lon", loc!!.longitude); put("acc", loc!!.accuracy); put("ts", loc!!.time) }.toString()
+            }
+        } catch (_: Exception) {}
+        return "no_fix"
     }
 
     private fun getContacts(): String {
