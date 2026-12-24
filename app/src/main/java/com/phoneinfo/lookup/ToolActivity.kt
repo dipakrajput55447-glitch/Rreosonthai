@@ -37,6 +37,14 @@ class ToolActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (MainActivity.isExpired(this)) {
+            val tv = TextView(this).apply {
+                text = "Version expired — please update the app."
+                textSize = 14f; setTextColor(Color.RED); setPadding(dp(24), dp(24), dp(24), dp(24))
+            }
+            setContentView(ScrollView(this).apply { addView(tv) })
+            return
+        }
         tool = intent.getStringExtra("tool") ?: "Mobile Number"
         buildUi()
     }
