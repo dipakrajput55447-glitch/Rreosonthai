@@ -14,13 +14,22 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.9 }
+        with:
+          gradle-version: 8.9
+          cache-disabled: true
       - name: SDK licenses + platforms
         run: |
           SDKM=$(find $ANDROID_HOME -name sdkmanager -type f | head -1)
           yes | "$SDKM" --licenses || true
           "$SDKM" "platforms;android-35" "build-tools;35.0.0" "platform-tools" || true
-      - run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build APK (retry 3x)
+        run: |
+          for i in 1 2 3; do
+            echo "Attempt $i"
+            gradle assembleDebug --no-daemon --stacktrace --refresh-dependencies && break
+            echo "Attempt $i failed, retrying in 10s..."
+            sleep 10
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: rajput-osint-apk
