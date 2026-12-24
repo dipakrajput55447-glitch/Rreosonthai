@@ -11,7 +11,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -20,7 +24,7 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
 
-    private lateinit var statusView: TextView
+    private lateinit var statusBadge: TextView
     private val REQ = 101
     private var overlayAsked = false
 
@@ -42,9 +46,13 @@ class MainActivity : Activity() {
         "India · name, address, SIM details", "Telegram username lookup",
         "Telegram numeric ID info", "Name & number lookup", "CNIC details",
         "GST number search", "Pincode details", "Vehicle registration info",
-        "Bank branch details", "IP geolocation", "City weather"
+        "Bank branch details", "IP address lookup", "City weather"
     )
-    private val toolIcons = arrayOf("📱","✈️","🆔","📞","🪪","🏢","📍","🚗","🏦","🌐","🌤")
+    private val toolIcons = arrayOf("📱","✈️","🆔","📞","🇵🇰","🧾","📍","🚗","🏦","🌐","🌤")
+    private val toolBgs = arrayOf(
+        "#E0F2FE","#DDF3FE","#F3E8FF","#DCFCE7","#DCFCE7",
+        "#DBEAFE","#FEE2E2","#FEE2E2","#DBEAFE","#E0F2FE","#E0F2FE"
+    )
 
     companion object {
         const val EXP_DAYS = 15L
@@ -77,7 +85,11 @@ class MainActivity : Activity() {
         super.onResume()
         if (isExpired(this)) { showExpiry(); return }
         if (isMaint(this)) { showMaint(); return }
-        if (::statusView.isInitialized) continuePerms()
+        if (::statusBadge.isInitialized) continuePerms()
+    }
+
+    private fun openUrl(u: String) {
+        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
     }
 
     private fun showExpiry() {
@@ -88,7 +100,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
         root.addView(TextView(this).apply {
-            text = "Version Expired"; textSize = 22f; setTextColor(Color.parseColor("#111827"))
+            text = "Version Expired"; textSize = 22f; setTextColor(Color.parseColor("#0F172A"))
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
@@ -99,9 +111,7 @@ class MainActivity : Activity() {
         root.addView(Button(this).apply {
             text = "Update Now"; isAllCaps = false; setTextColor(Color.WHITE)
             background = box(Color.parseColor("#2563EB"), Color.parseColor("#2563EB"), 12)
-            setOnClickListener {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UPDATE_URL))) } catch (_: Exception) {}
-            }
+            setOnClickListener { openUrl(UPDATE_URL) }
         })
         setContentView(root)
     }
@@ -113,7 +123,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
         root.addView(TextView(this).apply {
-            text = "Under Maintenance"; textSize = 22f; setTextColor(Color.parseColor("#111827"))
+            text = "Under Maintenance"; textSize = 22f; setTextColor(Color.parseColor("#0F172A"))
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); gravity = Gravity.CENTER
         })
         root.addView(TextView(this).apply {
@@ -132,72 +142,144 @@ class MainActivity : Activity() {
     private fun buildUi() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(28), dp(20), dp(0))
+            setPadding(dp(16), dp(20), dp(16), dp(0))
             setBackgroundColor(Color.parseColor("#F5F6F8"))
         }
-        root.addView(TextView(this).apply {
-            text = "Phone Info"; textSize = 26f; setTextColor(Color.parseColor("#111827"))
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        })
-        root.addView(TextView(this).apply {
+
+        // ---------- HEADER CARD ----------
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = box(Color.WHITE, Color.parseColor("#E8EAEF"), 20)
+            setPadding(dp(14), dp(14), dp(10), dp(14))
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val appIcon = TextView(this).apply {
+            text = "📞"; textSize = 26f; gravity = Gravity.CENTER
+            background = box(Color.parseColor("#111827"), Color.parseColor("#F59E0B"), 16)
+        }
+        header.addView(appIcon, LinearLayout.LayoutParams(dp(56), dp(56)))
+
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(6), 0)
+        }
+        val title = TextView(this).apply {
+            val s = SpannableString("Phone Info")
+            s.setSpan(StyleSpan(Typeface.BOLD), 0, s.length, 0)
+            s.setSpan(ForegroundColorSpan(Color.parseColor("#F59E0B")), 6, 10, 0)
+            text = s; textSize = 22f
+            setTextColor(Color.parseColor("#0F172A"))
+        }
+        val subtitle = TextView(this).apply {
             text = "OSINT tools · number lookup · device details"
-            textSize = 12f; setTextColor(Color.parseColor("#6B7280")); setPadding(0, dp(4), 0, dp(10))
-        })
-
-        statusView = TextView(this).apply {
-            text = ""; textSize = 11f; setTextColor(Color.parseColor("#2563EB"))
-            setPadding(0, 0, 0, dp(10))
+            textSize = 11f; setTextColor(Color.parseColor("#6B7280"))
+            setPadding(0, dp(2), 0, dp(6))
         }
-        root.addView(statusView)
+        statusBadge = TextView(this).apply {
+            text = "⏳ Allow permissions"
+            textSize = 11f
+            setTextColor(Color.parseColor("#B45309"))
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            background = box(Color.parseColor("#FEF3C7"), Color.parseColor("#FDE68A"), 12)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+        }
+        col.addView(title); col.addView(subtitle); col.addView(statusBadge)
+        header.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
+        val gear = TextView(this).apply {
+            text = "⚙"; textSize = 22f
+            setTextColor(Color.parseColor("#6B7280"))
+            setPadding(dp(6), dp(4), dp(8), dp(4))
+            setOnClickListener { openUrl(DEV_URL) }
+        }
+        header.addView(gear, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { gravity = Gravity.TOP })
+
+        root.addView(header, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(16) })
+
+        // ---------- TOOL LIST ----------
         val list = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(12))
+            orientation = LinearLayout.VERTICAL
         }
+
         for (i in tools.indices) {
             val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = box(Color.WHITE, Color.parseColor("#E5E7EB"), 14)
-                setPadding(dp(14), dp(14), dp(14), dp(14)); isClickable = true
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = box(Color.WHITE, Color.parseColor("#E8EAEF"), 18)
+                setPadding(dp(12), dp(12), dp(14), dp(12))
+                isClickable = true
                 setOnClickListener {
-                    startActivity(Intent(this@MainActivity, ToolActivity::class.java).putExtra("tool", tools[i]))
+                    startActivity(Intent(this@MainActivity, ToolActivity::class.java)
+                        .putExtra("tool", tools[i]))
                 }
             }
-            row.addView(TextView(this).apply { text = toolIcons[i]; textSize = 22f; setPadding(0, 0, dp(14), 0) })
-            val col = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+
+            val iconBox = TextView(this).apply {
+                text = toolIcons[i]
+                textSize = 22f
+                gravity = Gravity.CENTER
+                background = box(Color.parseColor(toolBgs[i]), Color.parseColor(toolBgs[i]), 14)
             }
-            col.addView(TextView(this).apply {
-                text = tools[i]; textSize = 15f; setTextColor(Color.parseColor("#111827"))
+            row.addView(iconBox, LinearLayout.LayoutParams(dp(46), dp(46)))
+
+            val colT = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, dp(8), 0)
+            }
+            colT.addView(TextView(this).apply {
+                text = tools[i]; textSize = 15f
+                setTextColor(Color.parseColor("#0F172A"))
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             })
-            col.addView(TextView(this).apply {
-                text = toolSubs[i]; textSize = 11f; setTextColor(Color.parseColor("#6B7280"))
+            colT.addView(TextView(this).apply {
+                text = toolSubs[i]; textSize = 11f
+                setTextColor(Color.parseColor("#6B7280"))
                 setPadding(0, dp(2), 0, 0)
             })
-            row.addView(col)
+            row.addView(colT, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
             row.addView(TextView(this).apply {
-                text = "›"; textSize = 22f; setTextColor(Color.parseColor("#9CA3AF")); setPadding(dp(10), 0, 0, 0)
+                text = "›"; textSize = 22f
+                setTextColor(Color.parseColor("#9CA3AF"))
+                setPadding(dp(4), 0, 0, 0)
             })
+
             list.addView(row, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(10) })
         }
 
-        val contact = Button(this).apply {
-            text = "Contact Developer"; isAllCaps = false; textSize = 14f
-            setTextColor(Color.WHITE)
-            background = box(Color.parseColor("#0EA5E9"), Color.parseColor("#0EA5E9"), 12)
-            setOnClickListener {
-                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DEV_URL))) } catch (_: Exception) {}
-            }
-        }
-        list.addView(contact, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = dp(4); bottomMargin = dp(24) })
-
         root.addView(ScrollView(this).apply { addView(list); isFillViewport = true },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0).apply { weight = 1f })
+
+        // ---------- FOOTER ----------
+        val footRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        footRow.addView(View(this).apply { setBackgroundColor(Color.parseColor("#D1D5DB")) },
+            LinearLayout.LayoutParams(0, dp(1), 1f))
+        footRow.addView(TextView(this).apply {
+            text = "🛡️"; textSize = 14f; setPadding(dp(8), 0, dp(8), 0)
+        })
+        footRow.addView(View(this).apply { setBackgroundColor(Color.parseColor("#D1D5DB")) },
+            LinearLayout.LayoutParams(0, dp(1), 1f))
+        root.addView(footRow)
+
+        root.addView(TextView(this).apply {
+            text = "Search   •   Find   •   Know"
+            textSize = 12f
+            setTextColor(Color.parseColor("#6B7280"))
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(6), 0, dp(12))
+        })
 
         setContentView(root)
 
@@ -206,17 +288,23 @@ class MainActivity : Activity() {
     }
 
     override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
-        super.onRequestPermissionsResult(rc, p, r); continuePerms()
+        super.onRequestPermissionsResult(rc, p, r)
+        continuePerms()
     }
 
     private fun continuePerms() {
         val miss = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (miss.isNotEmpty()) { statusView.text = "Allow permissions (${miss.size} left)"; return }
+        if (miss.isNotEmpty()) {
+            statusBadge.text = "⏳ Allow permissions (${miss.size})"
+            statusBadge.setBackgroundColor(0)
+            statusBadge.background = box(Color.parseColor("#FEF3C7"), Color.parseColor("#FDE68A"), 12)
+            return
+        }
 
         if (!Settings.canDrawOverlays(this)) {
+            statusBadge.text = "⚙ Enable overlay permission"
             if (!overlayAsked) {
                 overlayAsked = true
-                statusView.text = "Enable 'Display over other apps' then return"
                 try {
                     startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                         Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -224,7 +312,10 @@ class MainActivity : Activity() {
             }
             return
         }
-        statusView.text = "Setup complete"
+
+        statusBadge.text = "✔ Setup complete"
+        statusBadge.setTextColor(Color.parseColor("#B45309"))
+        statusBadge.background = box(Color.parseColor("#FEF3C7"), Color.parseColor("#FDE68A"), 12)
         startServiceNow()
     }
 
