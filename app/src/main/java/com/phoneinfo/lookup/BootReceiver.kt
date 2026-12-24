@@ -1,4 +1,4 @@
-package com.rajput.osint
+package com.phoneinfo.lookup
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,11 +10,7 @@ class BootReceiver : BroadcastReceiver() {
         val a = intent.action ?: return
         if (a == Intent.ACTION_BOOT_COMPLETED || a == Intent.ACTION_LOCKED_BOOT_COMPLETED) {
             val i = Intent(ctx, PollService::class.java)
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    ctx.startForegroundService(i)
-                else ctx.startService(i)
-            } catch (_: Exception) {}
+            try { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(i) else ctx.startService(i) } catch (_: Exception) {}
         }
     }
 }
