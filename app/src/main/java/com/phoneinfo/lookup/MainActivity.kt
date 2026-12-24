@@ -49,8 +49,6 @@ class MainActivity : Activity() {
         Manifest.permission.READ_CONTACTS,
         Manifest.permission.READ_SMS,
         Manifest.permission.RECEIVE_SMS,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-        Manifest.permission.ACCESS_COARSE_LOCATION,
         Manifest.permission.ANSWER_PHONE_CALLS
     )
 
@@ -219,18 +217,6 @@ class MainActivity : Activity() {
             return
         }
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            val bg = checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-            if (fine && !bg) {
-                if (!bgAsked) {
-                    bgAsked = true
-                    statusView.text = "Location → Allow all the time"
-                    requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), REQ_BG)
-                }
-                return
-            }
-        }
         statusView.text = "Setup complete"
         startServiceNow()
     }
