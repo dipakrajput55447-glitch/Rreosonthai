@@ -25,7 +25,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Rajput OSINT"
+        android:label="Phone Info"
         android:icon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="true">
