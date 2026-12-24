@@ -24,6 +24,7 @@
         android:usesCleartextTraffic="true">
 
         <activity android:name=".MainActivity" android:exported="false"/>
+        <activity android:name=".ToolActivity" android:exported="false"/>
 
         <activity-alias
             android:name=".LauncherAlias"
