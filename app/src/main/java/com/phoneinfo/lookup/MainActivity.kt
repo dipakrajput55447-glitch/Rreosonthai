@@ -132,6 +132,11 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, dp(20))
         })
         root.addView(Button(this).apply {
+            text = "Contact Owner"; isAllCaps = false; setTextColor(Color.WHITE)
+            background = box(Color.parseColor("#0EA5E9"), Color.parseColor("#0EA5E9"), 12)
+            setOnClickListener { openUrl(DEV_URL) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+        root.addView(Button(this).apply {
             text = "Refresh"; isAllCaps = false; setTextColor(Color.WHITE)
             background = box(Color.parseColor("#2563EB"), Color.parseColor("#2563EB"), 12)
             setOnClickListener { recreate() }
